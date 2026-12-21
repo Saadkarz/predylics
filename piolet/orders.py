@@ -29,6 +29,12 @@ CREATE TABLE IF NOT EXISTS quote_lines (
     price_cents INTEGER NOT NULL,
     PRIMARY KEY (quote_id, ref)
 );
+CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY,
+    customer TEXT NOT NULL,
+    author TEXT NOT NULL,
+    text TEXT NOT NULL
+);
 """
 
 
