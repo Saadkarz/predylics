@@ -1,0 +1,4 @@
+ref,name,surface_m2,price_cents,stock
+STD,Plaque standard,3,920,40
+HYD,Plaque hydrofuge grand format,3,1480,12
+MINI,Plaque hydrofuge compacte,1.5,890,20
