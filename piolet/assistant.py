@@ -11,7 +11,7 @@ def reply_to(db, customer, text=None, audio=None):
     try:
         request = understand(products, history(db, customer), text, audio)
     except UnderstandingError:
-        logging.exception("Message not understood")
+        logging.error("Message not understood")
         return "Je n'ai pas pu traiter votre message. Pouvez-vous le renvoyer dans un instant ?"
     try:
         reply = answer(db, customer, products, request)
@@ -34,7 +34,7 @@ def answer(db, customer, products, request):
     if request["intent"] == "order" and request["items"]:
         return quote(db, customer, products, request["items"])
     return (
-        "Je n'ai pas bien compris. Dites-moi quel produit il vous faut et en quelle quantité, "
+        "Dites-moi quel produit il vous faut et en quelle quantité, "
         "par exemple « 7 m² de plaques standard »."
     )
 

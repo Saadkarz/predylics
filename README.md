@@ -32,10 +32,10 @@ python -m venv .venv
 
 Les tests simulent les réponses de Gemini et n'ont pas besoin de clé.
 
-## Étapes proposées
-
 Pour discuter avec l'assistant dans le terminal, copiez `.env.example` vers `.env`, renseignez `GEMINI_API_KEY`, puis lancez :
 
 ```
 .venv\Scripts\python -m piolet
 ```
+
+`GEMINI_MODELS` liste les modèles à essayer dans l'ordre. Si le premier est saturé, le suivant répond.

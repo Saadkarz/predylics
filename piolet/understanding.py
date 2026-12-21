@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 import os
 from decimal import Decimal
 
@@ -77,15 +78,23 @@ def understand(products, history, text=None, audio=None):
             "response_schema": SCHEMA,
         },
     }
-    try:
-        response = requests.post(
-            URL.format(model=os.environ["GEMINI_MODEL"]),
-            headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-            json=body,
-            timeout=30,
-        )
-        response.raise_for_status()
-        parts = response.json()["candidates"][0]["content"]["parts"]
-        return json.loads("".join(part.get("text", "") for part in parts), parse_float=Decimal)
-    except (requests.RequestException, KeyError, IndexError, ValueError) as error:
-        raise UnderstandingError(str(error)) from error
+    # A busy model answers 503 or hangs, so the next one in the list takes over.
+    for model in os.environ["GEMINI_MODELS"].split(","):
+        try:
+            return ask(model.strip(), body)
+        except (requests.RequestException, KeyError, IndexError, ValueError) as error:
+            failure = error
+            logging.warning("%s failed: %s", model, error)
+    raise UnderstandingError("No model answered") from failure
+
+
+def ask(model, body):
+    response = requests.post(
+        URL.format(model=model),
+        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+        json=body,
+        timeout=15,
+    )
+    response.raise_for_status()
+    parts = response.json()["candidates"][0]["content"]["parts"]
+    return json.loads("".join(part.get("text", "") for part in parts), parse_float=Decimal)

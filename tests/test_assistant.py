@@ -90,11 +90,18 @@ class Response:
         return {"candidates": [{"content": {"parts": [{"text": self.text}]}}]}
 
 
-def test_model_answer_is_parsed_without_float_errors(db, monkeypatch):
+def test_next_model_takes_over_when_one_is_busy(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test")
-    monkeypatch.setenv("GEMINI_MODEL", "test")
-    monkeypatch.setattr(understanding.requests, "post", lambda *a, **k: Response(json.dumps({"quantity": 4.5})))
+    monkeypatch.setenv("GEMINI_MODELS", "busy,ready")
+
+    def post(url, **kwargs):
+        if "busy" in url:
+            raise understanding.requests.Timeout
+        return Response(json.dumps({"quantity": 4.5}))
+
+    monkeypatch.setattr(understanding.requests, "post", post)
     assert understanding.understand([], [], "bonjour")["quantity"] == Decimal("4.5")
+
     monkeypatch.setattr(understanding.requests, "post", lambda *a, **k: Response("not json"))
     with pytest.raises(understanding.UnderstandingError):
         understanding.understand([], [], "bonjour")
