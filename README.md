@@ -14,6 +14,8 @@ Le client écrit ou envoie une note vocale sur WhatsApp, reçoit un devis, le mo
 
 Gemini décrit seulement ce que veut le client. Les prix, les quantités et le stock sont calculés par le code. Si un mot désigne plusieurs produits, comme « hydrofuge », l'assistant demande lequel.
 
+Une note vocale est d'abord transcrite seule. Quand Gemini voyait la conversation, il remplaçait parfois le numéro de devis entendu par celui du devis en cours. Sans numéro, l'assistant ne valide rien et redemande la phrase complète.
+
 Chaque requête de Meta est vérifiée par sa signature. Un message livré deux fois ne reçoit qu'une réponse.
 
 Les plaques se vendent entières : 7 m² de plaques standard donnent 3 pièces de 3 m². Le stock est vérifié au moment du devis, puis une seconde fois à la validation, car un autre client peut avoir commandé entre les deux. Il n'est réservé qu'à la validation.

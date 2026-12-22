@@ -1,7 +1,7 @@
 import logging
 
 from piolet import orders
-from piolet.understanding import UnderstandingError, understand
+from piolet.understanding import UnderstandingError, transcribe, understand
 
 HISTORY_SIZE = 10
 
@@ -9,7 +9,9 @@ HISTORY_SIZE = 10
 def reply_to(db, customer, text=None, audio=None):
     products = db.execute("SELECT * FROM products ORDER BY rowid").fetchall()
     try:
-        request = understand(products, history(db, customer), text, audio)
+        if audio:
+            text = transcribe(*audio)
+        request = understand(products, history(db, customer), text)
     except UnderstandingError:
         logging.error("Message not understood")
         return "Je n'ai pas pu traiter votre message. Pouvez-vous le renvoyer dans un instant ?"
@@ -19,7 +21,7 @@ def reply_to(db, customer, text=None, audio=None):
         reply = str(error)
     db.executemany(
         "INSERT INTO messages (customer, author, text) VALUES (?, ?, ?)",
-        [(customer, "Client", text or request["transcript"]), (customer, "PIOLET", reply)],
+        [(customer, "Client", text), (customer, "PIOLET", reply)],
     )
     return reply
 
@@ -41,10 +43,11 @@ def answer(db, customer, products, request):
 
 def confirm(db, customer, number):
     if number is None:
+        # A number lost in a voice note must not confirm the wrong quote.
         current = orders.open_quote(db, customer)
         if current is None:
             raise orders.OrderError("Vous n'avez pas de devis en cours.")
-        number = current["number"]
+        return f"Pour confirmer, écrivez ou dites « *Je valide le devis {current['number']}* »."
     orders.confirm_quote(db, customer, number)
     return f"✅ *Votre commande est confirmée !*\n\n{orders.order_summary(db, customer, number)}"
 
