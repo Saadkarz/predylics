@@ -138,24 +138,27 @@ def cancel_quote(db, customer):
 
 
 def quote_text(db, customer, number, replaced=None):
+    title = f"*Devis {number}*" + (f"\n_Remplace le devis {replaced}_" if replaced else "")
+    return (
+        f"{title}\n\n{order_summary(db, customer, number)}\n\n"
+        f"Pour commander, écrivez ou dites « *Je valide le devis {number}* ».\n"
+        "Vous pouvez aussi modifier la demande ou répondre « *Annuler* »."
+    )
+
+
+def order_summary(db, customer, number):
     quote = db.execute(
         "SELECT id FROM quotes WHERE customer = ? AND number = ?", (customer, number)
     ).fetchone()
     lines = quote_lines(db, quote["id"])
-    title = f"Devis {number}" + (f" • Remplace le devis {replaced}." if replaced else "")
     details = [
-        f"{line['name']} ({line['ref']}), {line['quantity']} pièce{'s' if line['quantity'] > 1 else ''}"
-        f" à {euros(line['price_cents'])}{' chacune' if line['quantity'] > 1 else ''}."
+        f"• *{line['name']}* ({line['ref']})\n"
+        f"   {line['quantity']} pièce{'s' if line['quantity'] > 1 else ''}"
+        f" à {euros(line['price_cents'])}{' chacune' if line['quantity'] > 1 else ''}"
         for line in lines
     ]
     total = sum(line["quantity"] * line["price_cents"] for line in lines)
-    return "\n".join([
-        title,
-        *details,
-        f"Total à payer {euros(total)}.",
-        f"Pour commander, écrivez ou dites « Je valide le devis {number} ». "
-        "Vous pouvez aussi modifier la demande ou répondre « Annuler ».",
-    ])
+    return "\n".join(details) + f"\n\n*Total à payer : {euros(total)}*"
 
 
 def quote_lines(db, quote_id):

@@ -46,7 +46,7 @@ def confirm(db, customer, number):
             raise orders.OrderError("Vous n'avez pas de devis en cours.")
         number = current["number"]
     orders.confirm_quote(db, customer, number)
-    return "Votre commande est confirmée !"
+    return f"✅ *Votre commande est confirmée !*\n\n{orders.order_summary(db, customer, number)}"
 
 
 def quote(db, customer, products, items):
@@ -55,10 +55,10 @@ def quote(db, customer, products, items):
     for item in items:
         refs = [ref for ref in names if ref in item["refs"]]
         if not refs:
-            return "Je ne trouve pas ce produit.\n" + catalogue_text(products)
+            return "Je ne trouve pas ce produit.\n\n" + catalogue_text(products)
         if len(refs) > 1:
-            choices = " ou ".join(f"{names[ref]} ({ref})" for ref in refs)
-            return f"Quelle plaque voulez-vous : {choices} ?"
+            choices = "\n".join(f"• *{names[ref]}* ({ref})" for ref in refs)
+            return f"Quelle plaque voulez-vous ?\n\n{choices}"
         ref, quantity = refs[0], item["quantity"]
         if quantity is None:
             return f"Quelle quantité voulez-vous pour {names[ref]} ? En pièces ou en m²."
@@ -72,9 +72,9 @@ def quote(db, customer, products, items):
 
 
 def catalogue_text(products):
-    return "Voici nos plaques :\n" + "\n".join(
-        f"- {p['name']} ({p['ref']}), {p['surface_m2'].replace('.', ',')} m²,"
-        f" {orders.euros(p['price_cents'])}, {p['stock']} en stock"
+    return "*Nos plaques*\n\n" + "\n\n".join(
+        f"• *{p['name']}* ({p['ref']})\n"
+        f"   {p['surface_m2'].replace('.', ',')} m² · {orders.euros(p['price_cents'])} · {p['stock']} en stock"
         for p in products
     )
 

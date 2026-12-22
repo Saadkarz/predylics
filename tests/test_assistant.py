@@ -32,9 +32,11 @@ def say(db, monkeypatch):
 
 def test_order_changed_then_confirmed(db, say):
     assert "3 pièces à 9,20 €" in say("order", (["STD"], 7, "m2"))
-    assert say("order", (["HYD"], 5, "piece")).startswith("Devis 2 • Remplace le devis 1.")
+    assert say("order", (["HYD"], 5, "piece")).startswith("*Devis 2*\n_Remplace le devis 1_")
     assert say("confirm", number=1) == "Le devis 1 n'est plus valable. Votre devis en cours est le devis 2."
-    assert say("confirm", number=2) == "Votre commande est confirmée !"
+    confirmation = say("confirm", number=2)
+    assert "Votre commande est confirmée !" in confirmation
+    assert "74,00 €" in confirmation
     assert orders.get_product(db, "HYD")["stock"] == 7
 
 

@@ -29,15 +29,15 @@ def test_surface_is_rounded_up_to_whole_boards(db, ref, surface, pieces):
 def test_customer_changes_their_mind_then_orders(db):
     pieces = orders.pieces_for_surface(db, "STD", "7")
     assert orders.create_quote(db, ALICE, {"STD": pieces}) == (1, None)
-    assert "Total à payer 27,60 €" in orders.quote_text(db, ALICE, 1)
+    assert "Total à payer : 27,60 €" in orders.quote_text(db, ALICE, 1)
 
     assert orders.create_quote(db, ALICE, {"HYD": 5}) == (2, 1)
     assert orders.quote_text(db, ALICE, 2, replaced=1) == (
-        "Devis 2 • Remplace le devis 1.\n"
-        "Plaque hydrofuge grand format (HYD), 5 pièces à 14,80 € chacune.\n"
-        "Total à payer 74,00 €.\n"
-        "Pour commander, écrivez ou dites « Je valide le devis 2 ». "
-        "Vous pouvez aussi modifier la demande ou répondre « Annuler »."
+        "*Devis 2*\n_Remplace le devis 1_\n\n"
+        "• *Plaque hydrofuge grand format* (HYD)\n   5 pièces à 14,80 € chacune\n\n"
+        "*Total à payer : 74,00 €*\n\n"
+        "Pour commander, écrivez ou dites « *Je valide le devis 2* ».\n"
+        "Vous pouvez aussi modifier la demande ou répondre « *Annuler* »."
     )
     assert stock(db, "HYD") == 12
 
@@ -57,7 +57,7 @@ def test_confirming_twice_reserves_once(db):
 
 def test_quote_can_cover_several_products(db):
     orders.create_quote(db, ALICE, {"STD": 2, "MINI": 1})
-    assert "Total à payer 27,30 €" in orders.quote_text(db, ALICE, 1)
+    assert "Total à payer : 27,30 €" in orders.quote_text(db, ALICE, 1)
 
 
 def test_nothing_is_reserved_when_one_line_is_short(db):
