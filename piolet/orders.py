@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS messages (
     author TEXT NOT NULL,
     text TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS received (message_id TEXT PRIMARY KEY);
 """
 
 
@@ -115,7 +116,9 @@ def confirm_quote(db, customer, number):
         if quote["status"] == "confirmed":
             return
         if quote["status"] != "open":
-            raise OrderError(f"Le devis {number} n'est plus valable.")
+            current = open_quote(db, customer)
+            hint = f" Votre devis en cours est le devis {current['number']}." if current else ""
+            raise OrderError(f"Le devis {number} n'est plus valable.{hint}")
         for line in quote_lines(db, quote["id"]):
             check_stock(line, line["quantity"])
             db.execute(
