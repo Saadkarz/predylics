@@ -44,13 +44,15 @@ Pour discuter avec l'assistant dans le terminal, copiez `.env.example` vers `.en
 
 `GEMINI_MODELS` liste les modèles à essayer dans l'ordre. Si le premier est saturé, le suivant répond.
 
-## Étapes proposées
-
-Pour utiliser WhatsApp, renseignez aussi les variables `META_` et `PIOLET_PHONE_NUMBER_ID` dans `.env`. Pour changer de numéro, il suffit de modifier `PIOLET_PHONE_NUMBER_ID`.
+Pour utiliser WhatsApp, renseignez aussi les variables `META_` et `PIOLET_PHONE_NUMBER_ID` dans `.env`. Pour changer de numéro, modifiez `PIOLET_PHONE_NUMBER_ID` et relancez l'application.
 
 ```
 .venv\Scripts\python -m flask run --port 8000
-cloudflared tunnel --url http://localhost:8000
+ngrok http 8000
 ```
 
-Dans Meta, l'URL de rappel est l'adresse donnée par `cloudflared`, suivie de `/webhook`. Il faut ensuite s'abonner au champ `messages`.
+Dans l'application Meta :
+
+1. Mettez l'adresse donnée par ngrok, suivie de `/webhook`, comme URL de rappel, et abonnez-vous au champ `messages`.
+2. Mettez la même adresse, suivie de `/confidentialite`, comme politique de confidentialité, puis publiez l'application. Sans publication, Meta n'envoie pas les vrais messages.
+3. Reliez le compte WhatsApp à l'application avec `POST /{WABA_ID}/subscribed_apps`. Le tableau de bord ne signale pas cet oubli.
