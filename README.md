@@ -116,7 +116,7 @@ Une tâche en échec bloque celles qui en dépendent. `deploy` ne tourne que sur
 
 ## Étapes proposées, non testées
 
-Rien n'a été déployé sur Google Cloud. Pour le faire :
+L'infrastructure est une esquisse, comme demandé. Le pipeline vérifie sa validité, mais elle n'a pas été déployée. Pour le faire :
 
 1. Créez les ressources décrites en commentaires à la fin de `infra/main.tf`, en particulier une base de données. Les fichiers SQLite seraient perdus à chaque redémarrage de Cloud Run.
 2. Créez les secrets, puis ajoutez leurs valeurs dans Secret Manager :
