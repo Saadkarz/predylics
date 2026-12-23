@@ -6,6 +6,7 @@ import pytest
 
 import app as web
 import whatsapp
+from medecin import prescriptions
 
 PHONE_ID = "111"
 CUSTOMER = "33600000001"
@@ -25,6 +26,7 @@ def sent(tmp_path, monkeypatch):
         "PIOLET_PHONE_NUMBER_ID": PHONE_ID,
     }.items():
         monkeypatch.setenv(name, value)
+    monkeypatch.setattr(prescriptions, "FOLDER", tmp_path)
     messages = []
     monkeypatch.setattr(web, "worker", Now())
     monkeypatch.setattr(whatsapp, "send_text", lambda *args: messages.append(args))
@@ -34,7 +36,7 @@ def sent(tmp_path, monkeypatch):
 
 
 def post(message, phone_id=PHONE_ID, secret=b"secret"):
-    value = {"metadata": {"phone_number_id": phone_id}, "messages": [{"from": CUSTOMER, **message}]}
+    value = {"metadata": {"phone_number_id": phone_id, "display_phone_number": "15550000000"}, "messages": [{"from": CUSTOMER, **message}]}
     body = json.dumps({"entry": [{"changes": [{"value": value}]}]}).encode()
     signature = "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
     return web.app.test_client().post(
@@ -71,6 +73,20 @@ def test_forged_request_is_refused(sent):
 def test_message_for_another_number_is_ignored(sent):
     assert post(text("bonjour"), phone_id="999") == 200
     assert sent == []
+
+
+@pytest.mark.parametrize("piolet_id, kind, service", [
+    (PHONE_ID, "document", "doctor"),
+    (PHONE_ID, "text", "piolet"),
+    ("222", "text", "doctor"),
+])
+def test_doctor_number_can_be_shared_with_piolet(sent, tmp_path, monkeypatch, piolet_id, kind, service):
+    (tmp_path / "config.ini").write_text("[medecin]\nnumero = +1 555 000 0000\n")
+    monkeypatch.setenv("PIOLET_PHONE_NUMBER_ID", piolet_id)
+    monkeypatch.setattr(web.prescriptions, "handle", lambda *args: "doctor")
+    monkeypatch.setattr(web, "answer_order", lambda *args: "piolet")
+    post({"id": "m1", "type": kind})
+    assert sent == [(PHONE_ID, CUSTOMER, service)]
 
 
 def test_status_updates_are_accepted(sent):

@@ -7,6 +7,7 @@ from contextlib import closing
 from flask import Flask, abort, render_template, request
 
 import whatsapp
+from medecin import prescriptions
 from piolet import assistant, orders
 
 app = Flask(__name__)
@@ -31,10 +32,12 @@ def verify():
 def receive():
     if not whatsapp.valid_signature(request.get_data(), request.headers.get("X-Hub-Signature-256", "")):
         abort(403)
+    doctor = prescriptions.doctor_number(prescriptions.load_config())
     with database() as db:
-        for number_id, message in whatsapp.incoming_messages(request.get_json()):
-            if number_id == os.environ["PIOLET_PHONE_NUMBER_ID"] and is_new(db, message["id"]):
-                worker.submit(handle, number_id, message)
+        for number, message in whatsapp.incoming_messages(request.get_json()):
+            answer = choose_service(number, message, doctor)
+            if answer and message["type"] != "reaction" and is_new(db, message["id"]):
+                worker.submit(handle, answer, number["phone_number_id"], message)
     return "", 200
 
 
@@ -48,18 +51,28 @@ def is_new(db, message_id):
     return db.execute("INSERT OR IGNORE INTO received VALUES (?)", (message_id,)).rowcount == 1
 
 
-def handle(number_id, message):
-    customer = message["from"]
+def choose_service(number, message, doctor):
+    piolet = number["phone_number_id"] == os.environ["PIOLET_PHONE_NUMBER_ID"]
+    if doctor and prescriptions.digits(number["display_phone_number"]) == doctor:
+        # When both exercises share one test number, documents go to the doctor.
+        if message["type"] == "document" or not piolet:
+            return prescriptions.handle
+    return answer_order if piolet else None
+
+
+def answer_order(number_id, message):
+    with database() as db:
+        if message["type"] == "text":
+            return assistant.reply_to(db, message["from"], text=message["text"]["body"])
+        if message["type"] == "audio":
+            return assistant.reply_to(db, message["from"], audio=whatsapp.download(message["audio"]["id"]))
+    return "Je lis seulement les messages écrits et les notes vocales."
+
+
+def handle(answer, number_id, message):
     try:
-        with database() as db:
-            if message["type"] == "text":
-                reply = assistant.reply_to(db, customer, text=message["text"]["body"])
-            elif message["type"] == "audio":
-                reply = assistant.reply_to(db, customer, audio=whatsapp.download(message["audio"]["id"]))
-            elif message["type"] == "reaction":
-                return
-            else:
-                reply = "Je lis seulement les messages écrits et les notes vocales."
-        whatsapp.send_text(number_id, customer, reply)
+        reply = answer(number_id, message)
+        if reply:
+            whatsapp.send_text(number_id, message["from"], reply)
     except Exception:
         logging.exception("Message %s failed", message["id"])

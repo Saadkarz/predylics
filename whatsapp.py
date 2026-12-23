@@ -13,22 +13,44 @@ def valid_signature(body, signature):
 
 
 def incoming_messages(payload):
-    """Yield (receiving phone number ID, message)."""
+    """Yield (receiving number, message). The number has an ID and a displayed form."""
     for entry in payload.get("entry", []):
         for change in entry.get("changes", []):
             value = change.get("value", {})
             for message in value.get("messages", []):
-                yield value["metadata"]["phone_number_id"], message
+                yield value["metadata"], message
 
 
 def send_text(phone_number_id, to, text):
+    send(phone_number_id, to, {"type": "text", "text": {"body": text}})
+
+
+def send_pdf(phone_number_id, to, media_id, filename, caption):
+    document = {"id": media_id, "filename": filename, "caption": caption}
+    send(phone_number_id, to, {"type": "document", "document": document})
+
+
+def send(phone_number_id, to, content):
     response = requests.post(
         f"{API}/{phone_number_id}/messages",
         headers=headers(),
-        json={"messaging_product": "whatsapp", "to": to, "type": "text", "text": {"body": text}},
+        json={"messaging_product": "whatsapp", "to": to, **content},
         timeout=15,
     )
     response.raise_for_status()
+
+
+def upload_pdf(phone_number_id, content):
+    """Return the media ID."""
+    response = requests.post(
+        f"{API}/{phone_number_id}/media",
+        headers=headers(),
+        data={"messaging_product": "whatsapp"},
+        files={"file": ("document.pdf", content, "application/pdf")},
+        timeout=30,
+    )
+    response.raise_for_status()
+    return response.json()["id"]
 
 
 def download(media_id):

@@ -24,7 +24,29 @@ Le fichier CSV sert à créer la base. Ensuite, le stock à jour est dans la bas
 
 ## Exercice 2 : ordonnances
 
-À faire.
+Le patient envoie son résultat d'analyse en PDF au numéro du médecin et reçoit son ordonnance dans la même conversation.
+
+- `medecin/config.example.ini` montre les réglages du médecin : son numéro WhatsApp, puis le téléphone, l'ordonnance et l'autorisation de chaque patient.
+- `medecin/ordonnances/` contient les ordonnances PDF. Pour en changer une, il suffit de remplacer le fichier.
+- `medecin/prescriptions.py` contient les contrôles et l'envoi.
+- `medecin/exemples/` contient les deux résultats fictifs fournis.
+- `tests/test_prescriptions.py` couvre les erreurs de destinataire et les doublons.
+
+Le médecin copie `config.example.ini` vers `config.ini` et le modifie avec un éditeur de texte. Le fichier est relu à chaque message, sans redémarrage.
+
+L'ordonnance part seulement si toutes ces conditions sont réunies :
+
+1. le numéro de l'expéditeur correspond à un seul patient ;
+2. l'identifiant écrit dans le résultat est celui de ce patient ;
+3. le médecin a mis `autorisee = oui` ;
+4. l'identifiant écrit dans l'ordonnance est aussi celui de ce patient ;
+5. cette ordonnance ne lui a pas déjà été envoyée.
+
+Si le médecin remplace le PDF, la nouvelle version peut être envoyée. Si Meta ne répond pas à temps, l'envoi n'est pas retenté, car le patient a peut-être déjà reçu le document.
+
+L'identifiant est lu dans le texte du PDF. Un résultat scanné, sans texte, est donc refusé.
+
+Meta ne fournit qu'un numéro de test. S'il est utilisé pour les deux exercices, les documents vont au médecin et les autres messages à PIOLET.
 
 ## Commandes testées
 
