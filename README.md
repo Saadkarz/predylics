@@ -7,6 +7,7 @@ Deux assistants WhatsApp dans une même application Flask.
 | Exercice 1, commandes PIOLET | `piolet/` |
 | Exercice 2, ordonnances | `medecin/` |
 | Échanges avec WhatsApp | `app.py` et `whatsapp.py` |
+| Vidéos de démonstration | `docs/` |
 | Tests | `tests/` |
 | Ressources Google Cloud | `infra/main.tf` |
 | Pipeline CI/CD | `.github/workflows/ci.yml` |
@@ -14,6 +15,10 @@ Deux assistants WhatsApp dans une même application Flask.
 ## Exercice 1 : commandes PIOLET
 
 Le client écrit ou envoie une note vocale sur WhatsApp, reçoit un devis, le modifie ou le valide dans la même conversation.
+
+[![Vidéo de l'exercice 1](docs/exercice1-piolet.jpg)](docs/exercice1-piolet.mp4)
+
+[Voir la vidéo (2 min 18)](docs/exercice1-piolet.mp4) : commande par note vocale, changement d'avis, ancien devis refusé, validation et stock mis à jour.
 
 - `piolet/catalogue.csv` contient les produits, les prix en centimes et le stock de départ.
 - `piolet/orders.py` contient les règles de commande.
@@ -36,6 +41,10 @@ Le fichier CSV sert à créer la base. Ensuite, le stock à jour est dans la bas
 ## Exercice 2 : ordonnances
 
 Le patient envoie son résultat d'analyse en PDF au numéro du médecin et reçoit son ordonnance dans la même conversation.
+
+[![Vidéo de l'exercice 2](docs/exercice2-medecin.jpg)](docs/exercice2-medecin.mp4)
+
+[Voir la vidéo (1 min 17)](docs/exercice2-medecin.mp4) : résultat d'un autre patient refusé, ordonnance reçue, second envoi bloqué.
 
 - `medecin/config.example.ini` montre les réglages du médecin : son numéro WhatsApp, puis le téléphone, l'ordonnance et l'autorisation de chaque patient.
 - `medecin/ordonnances/` contient les ordonnances PDF. Pour en changer une, il suffit de remplacer le fichier.

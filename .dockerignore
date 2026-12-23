@@ -10,3 +10,4 @@ tests
 medecin/*.db
 medecin/config.ini
 medecin/resultats
+docs
