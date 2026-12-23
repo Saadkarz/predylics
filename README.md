@@ -1,5 +1,16 @@
 # Test technique Predylics
 
+Deux assistants WhatsApp dans une même application Flask.
+
+| Livrable | Où le trouver |
+|---|---|
+| Exercice 1, commandes PIOLET | `piolet/` |
+| Exercice 2, ordonnances | `medecin/` |
+| Échanges avec WhatsApp | `app.py` et `whatsapp.py` |
+| Tests | `tests/` |
+| Ressources Google Cloud | `infra/main.tf` |
+| Pipeline CI/CD | `.github/workflows/ci.yml` |
+
 ## Exercice 1 : commandes PIOLET
 
 Le client écrit ou envoie une note vocale sur WhatsApp, reçoit un devis, le modifie ou le valide dans la même conversation.
@@ -80,3 +91,31 @@ Dans l'application Meta :
 1. Mettez l'adresse donnée par ngrok, suivie de `/webhook`, comme URL de rappel, et abonnez-vous au champ `messages`.
 2. Mettez la même adresse, suivie de `/confidentialite`, comme politique de confidentialité, puis publiez l'application. Sans publication, Meta n'envoie pas les vrais messages.
 3. Reliez le compte WhatsApp à l'application avec `POST /{WABA_ID}/subscribed_apps`. Le tableau de bord ne signale pas cet oubli.
+
+## Pipeline CI/CD
+
+GitHub Actions lance `.github/workflows/ci.yml` à chaque pull request et à chaque push sur `main`.
+
+| Tâche | Rôle | Dépend de |
+|---|---|---|
+| `test` | installe les dépendances et lance `pytest` | |
+| `terraform` | vérifie le format et la validité de `infra/main.tf` | |
+| `image` | construit l'image Docker, la démarre et ouvre une page | `test` |
+| `deploy` | publie l'image et met à jour Cloud Run | `image` et `terraform` |
+
+Une tâche en échec bloque celles qui en dépendent. `deploy` ne tourne que sur `main`, et seulement si la variable `GCP_PROJECT` est définie dans le dépôt.
+
+## Étapes proposées, non testées
+
+Rien n'a été déployé sur Google Cloud. Pour le faire :
+
+1. Créez les ressources décrites en commentaires à la fin de `infra/main.tf`, en particulier une base de données. Les fichiers SQLite seraient perdus à chaque redémarrage de Cloud Run.
+2. Créez les secrets, puis ajoutez leurs valeurs dans Secret Manager :
+
+   ```
+   terraform -chdir=infra init
+   terraform -chdir=infra apply -target=google_secret_manager_secret.app -var project=PROJET -var image=IMAGE -var piolet_phone_number_id=ID
+   ```
+
+3. Lancez le même `apply` sans `-target`.
+4. Définissez dans GitHub les variables `GCP_PROJECT`, `GCP_REGION`, `GCP_IDENTITY_PROVIDER` et `GCP_DEPLOY_ACCOUNT` pour activer `deploy`.
