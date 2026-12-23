@@ -109,7 +109,7 @@ def ask(model, body):
         URL.format(model=model),
         headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
         json=body,
-        timeout=15,
+        timeout=10,
     )
     response.raise_for_status()
     parts = response.json()["candidates"][0]["content"]["parts"]
